@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>XAU/USD 1:500 Pip Oracle</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Beautiful Retro Pixel & Sans-Serif Monospace Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+  <style>
+    body { 
+      background-color: #f7f5ef; 
+      color: #2b2520; 
+      font-family: 'Share Tech Mono', monospace; 
+      background-image: radial-gradient(#d3cdc1 1px, transparent 1px);
+      background-size: 16px 16px;
+    }
+    .pixel-title { font-family: 'Press Start 2P', monospace; }
+    .pixel-num { font-family: 'VT323', monospace; }
+    
+    /* Elegant Pixel Art Borders & Soft Drop Shadows */
+    .retro-shell {
+      border: 4px solid #2b2520;
+      box-shadow: 6px 6px 0px 0px #2b2520;
+      background-color: #ffffff;
+    }
+    .retro-inset {
+      border: 4px solid #2b2520;
+      background-color: #fefdfb;
+      box-shadow: inset 2px 2px 0px rgba(43,37,32,0.08);
+    }
+    .retro-btn {
+      border: 3px solid #2b2520;
+      box-shadow: 3px 3px 0px #2b2520;
+      transition: all 0.05s ease;
+    }
+    .retro-btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0px #2b2520;
+    }
+
+    /* Premium Retro Light-Mode Slider */
+    input[type="range"] {
+      -webkit-appearance: none;
+      width: 100%;
+      background: transparent;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 8px;
+      background: #eae6db;
+      border: 2px solid #2b2520;
+      border-radius: 0px;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      height: 18px;
+      width: 12px;
+      border: 2px solid #2b2520;
+      background: #ffd166;
+      -webkit-appearance: none;
+      margin-top: -6px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body class="flex flex-col min-h-screen justify-between py-8 px-4 items-center">
+
+  <!-- Elegant Handheld Pixel Console -->
+  <main class="max-w-md w-full retro-shell p-6 space-y-6">
+    
+    <!-- Top Display Header -->
+    <div class="border-b-4 border-[#2b2520] pb-3 flex justify-between items-end">
+      <div>
+        <h1 class="pixel-title text-[10px] tracking-tight text-[#2b2520] flex items-center gap-1.5">
+          <span class="inline-block w-2.5 h-2.5 bg-[#e76f51] animate-pulse"></span>
+          GOLD ORACLE
+        </h1>
+        <p class="text-[10px] font-bold text-[#8a7e72] mt-1 tracking-wider">1:500 LEVERAGE • 100 OZ/LOT</p>
+      </div>
+      <!-- Sound toggle styled elegantly -->
+      <button onclick="audioMuted=!audioMuted; this.innerText=audioMuted?'🔇':'🔊'; playBeep('select')" class="retro-btn bg-[#f4ebd9] hover:bg-[#eae0cb] text-xs px-2.5 py-1">🔊</button>
+    </div>
+
+    <!-- Core Inputs Section -->
+    <div class="space-y-4">
+      <!-- Gold Price -->
+      <div>
+        <div class="flex justify-between items-center mb-1.5 text-xs font-bold text-[#8a7e72]">
+          <span>XAU/USD ENTRY PRICE ($)</span>
+          <span class="text-[10px] px-1.5 py-0.5 bg-[#eae6db] text-[#2b2520]">LIVE MARKET</span>
+        </div>
+        <input type="number" id="goldPrice" value="2330.50" step="0.10" oninput="calc()" 
+          class="w-full retro-inset p-2.5 text-3xl pixel-num font-bold text-center focus:outline-none focus:bg-[#fffef9]">
+      </div>
+
+      <!-- Lot Size Controls -->
+      <div>
+        <div class="flex justify-between items-center mb-1.5 text-xs font-bold text-[#8a7e72]">
+          <span>LOT SIZE</span>
+          <span id="lotLabel" class="pixel-num text-xl font-bold text-[#2a9d8f]">0.10 Mini Lots</span>
+        </div>
+        <div class="flex gap-3">
+          <input type="number" id="lotSize" value="0.10" step="0.01" oninput="syncLots(this.value, 'num')" 
+            class="w-24 retro-inset p-2 text-2xl pixel-num font-bold text-center focus:outline-none">
+          <div class="flex-1 flex items-center">
+            <input type="range" id="lotSlider" min="0.01" max="5.0" step="0.01" value="0.10" oninput="syncLots(this.value, 'slider')">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 1:500 Required Margin Box -->
+    <div class="retro-inset p-4 bg-[#f1faf5] flex justify-between items-center border-[#2b2520]">
+      <div>
+        <div class="text-[10px] font-bold text-[#2a9d8f] tracking-wide">REQUIRED MARGIN</div>
+        <div class="text-[11px] text-[#8a7e72]">Required balance to open position</div>
+      </div>
+      <div id="margin" class="pixel-num text-4xl font-bold text-[#e76f51]">$46.61</div>
+    </div>
+
+    <!-- Daily Pip Quests Matrix ($5 to $100) -->
+    <div class="space-y-2.5">
+      <div class="text-[10px] font-bold text-[#8a7e72] tracking-wider border-b-2 border-[#2b2520] pb-1">🎯 DAILY QUEST GOALS</div>
+      <div id="tblBody" class="space-y-2">
+        <!-- Interactive target rows populated dynamically -->
+      </div>
+    </div>
+
+    <!-- Elegant CRT Simulation Console -->
+    <div class="retro-shell p-4 bg-[#2b2520] text-[#e8fbf3] font-mono relative overflow-hidden">
+      <!-- CRT scanline overlay effect -->
+      <div class="absolute inset-0 pointer-events-none opacity-[0.03] bg-gradient-to-b from-transparent via-white to-transparent" style="background-size: 100% 4px;"></div>
+      
+      <div class="text-[9px] text-[#4d9e77] flex justify-between font-bold tracking-widest uppercase border-b border-[#3b4c42] pb-2 mb-3">
+        <span>QUEST TERMINAL</span>
+        <span class="animate-pulse text-[#44cf88]">● live tracking</span>
+      </div>
+
+      <!-- Target Profit & Direction Configs -->
+      <div class="grid grid-cols-2 gap-4 mb-4 pb-3 border-b border-[#3b4c42]">
+        <div>
+          <span class="block text-[10px] text-[#69ba92] font-bold mb-1">PROFIT TARGET ($)</span>
+          <input type="number" id="simGoalNum" value="50" oninput="syncGoal(this.value)" 
+            class="w-full bg-[#383a34] border-2 border-[#44cf88] text-yellow-300 text-center py-1 font-bold text-xl pixel-num focus:outline-none">
+        </div>
+        <div>
+          <span class="block text-[10px] text-[#69ba92] font-bold mb-1">DIRECTION</span>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button id="btnBuy" onclick="setStance('BUY')" class="text-[10px] py-1.5 font-bold transition-all bg-[#44cf88] text-[#1c1c1c] border border-white">BUY</button>
+            <button id="btnSell" onclick="setStance('SELL')" class="text-[10px] py-1.5 font-bold transition-all bg-[#383a34] text-[#69ba92] border border-[#3b4c42]">SELL</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Real-time CRT Readouts -->
+      <div class="space-y-2 text-sm">
+        <div class="flex justify-between items-baseline">
+          <span class="text-[#69ba92]">ENTRY PRICE</span>
+          <span id="simEntry" class="pixel-num text-yellow-300 text-lg">$2330.50</span>
+        </div>
+        <div class="flex justify-between items-baseline">
+          <span class="text-[#69ba92]">TARGET GOAL</span>
+          <span id="simGoalUSD" class="pixel-num text-rose-400 text-lg">+$50.00</span>
+        </div>
+        <div class="flex justify-between items-baseline">
+          <span class="text-[#69ba92]">REQUIRED MOVE</span>
+          <span id="simMove" class="pixel-num text-white text-lg">+$5.00</span>
+        </div>
+        <div class="flex justify-between items-baseline border-t border-[#3b4c42] pt-2">
+          <span class="text-[#69ba92]">EXIT TARGET</span>
+          <span id="simExit" class="pixel-num text-emerald-300 text-2xl font-bold">$2335.50</span>
+        </div>
+      </div>
+
+      <!-- Superbold Pips Banner -->
+      <div class="mt-4 pt-3 border-t border-[#3b4c42] flex justify-between items-center bg-[#23251f] p-2.5">
+        <span class="text-[10px] text-[#69ba92] font-bold uppercase tracking-wider">PIPS NEEDED</span>
+        <span id="simPips" class="pixel-num text-3xl font-bold text-yellow-400">50.0 PIPS</span>
+      </div>
+    </div>
+
+  </main>
+
+  <footer class="text-center text-[10px] font-bold text-[#8a7e72] mt-6 tracking-widest uppercase">
+    🎴 GOLD QUEST SYSTEM • STANDARD CONTRACTS 100 OZ 🎴
+  </footer>
+
+  <script>
+    let audioMuted = false, audioCtx = null, stance = 'BUY';
+    const CONTRACT_SIZE = 100;
+    
+    const gp = document.getElementById('goldPrice'), lot = document.getElementById('lotSize'),
+          lotSlider = document.getElementById('lotSlider'), lotLabel = document.getElementById('lotLabel'),
+          tblBody = document.getElementById('tblBody'), margin = document.getElementById('margin'), 
+          simGoalNum = document.getElementById('simGoalNum'), simEntry = document.getElementById('simEntry'), 
+          simGoalUSD = document.getElementById('simGoalUSD'), simMove = document.getElementById('simMove'), 
+          simExit = document.getElementById('simExit'), simPips = document.getElementById('simPips');
+
+    function playBeep(t) {
+      if (audioMuted) return;
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.type = t === 'click' ? 'triangle' : 'square';
+      osc.frequency.setValueAtTime(t === 'click' ? 240 : 480, audioCtx.currentTime);
+      gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.08);
+      osc.start(); osc.stop(audioCtx.currentTime + 0.09);
+    }
+
+    function syncLots(v, src) {
+      const parsed = parseFloat(v) || 0.01;
+      if (src === 'num') lotSlider.value = Math.min(parsed, 5.0);
+      else lot.value = parsed.toFixed(2);
+      lotLabel.innerText = `${parsed.toFixed(2)} ${parsed < 0.1 ? 'Micro' : parsed < 1 ? 'Mini' : 'Std'} Lots`;
+      if (src === 'slider') playBeep('click');
+      calc();
+    }
+
+    function syncGoal(v) {
+      playBeep('click');
+      calc();
+    }
+
+    function setStance(s) {
+      stance = s;
+      document.getElementById('btnBuy').className = s === 'BUY' ? "text-[10px] py-1.5 px-3 font-bold transition-all bg-[#44cf88] text-[#1c1c1c] border border-white" : "text-[10px] py-1.5 px-3 font-bold transition-all bg-[#383a34] text-[#69ba92] border border-[#3b4c42]";
+      document.getElementById('btnSell').className = s === 'SELL' ? "text-[10px] py-1.5 px-3 font-bold transition-all bg-rose-500 text-[#1c1c1c] border border-white" : "text-[10px] py-1.5 px-3 font-bold transition-all bg-[#383a34] text-[#69ba92] border border-[#3b4c42]";
+      playBeep('select'); 
+      calc();
+    }
+
+    function calc() {
+      const price = parseFloat(gp.value) || 2000, lots = parseFloat(lot.value) || 0.1,
+            pos = lots * CONTRACT_SIZE * price, marg = pos / 500,
+            pipVal = lots * CONTRACT_SIZE * 0.1;
+
+      margin.innerText = `$${marg.toFixed(2)}`;
+
+      // Generate the Daily Quest Goal lines from $5 to $100
+      tblBody.innerHTML = [5, 25, 50, 100].map(target => {
+        const pips = target / pipVal, move = pips * 0.1;
+        return `
+          <div class="flex justify-between items-center bg-[#faf9f5] border-2 border-[#2b2520] p-2.5 hover:bg-amber-50/50 transition-colors">
+            <div class="flex items-center gap-2">
+              <span class="w-2 h-2 bg-[#ffd166] border border-[#2b2520]"></span>
+              <span class="text-xs font-bold text-[#8a7e72]">TARGET</span>
+              <span class="pixel-num text-xl font-bold text-emerald-700">$${target}</span>
+            </div>
+            <div class="text-right">
+              <div class="pixel-num text-lg font-bold text-[#e76f51]">${isFinite(pips)?pips.toFixed(1):'0.0'} PIPS</div>
+              <div class="text-[9px] text-[#8a7e72] font-semibold uppercase">MOVE: ±$${isFinite(move)?move.toFixed(2):'0.00'}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const customGoal = parseFloat(simGoalNum.value) || 5, simP = customGoal / pipVal, simM = simP * 0.1;
+      simEntry.innerText = `$${price.toFixed(2)}`;
+      simGoalUSD.innerText = `+$${customGoal.toFixed(2)}`;
+      simMove.innerText = isFinite(simM) ? `${stance === 'BUY'?'+':'-'}$${simM.toFixed(2)}` : '$-';
+      simExit.innerText = isFinite(simM) ? `$${(stance === 'BUY' ? price + simM : price - simM).toFixed(2)}` : '$-';
+      simPips.innerText = isFinite(simP) ? `${simP.toFixed(1)} Pips` : '0.0 Pips';
+    }
+    
+    window.onload = calc;
+  </script>
+</body>
+</html>
+        
